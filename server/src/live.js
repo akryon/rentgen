@@ -28,4 +28,9 @@ export function startLive({ model, storeArtifacts, recompute }) {
     setTimeout(tick, 5000 + r() * 5000);
   };
   setTimeout(tick, 4000);
+  // старые посты (старше 30 дней) удаляем раз в час — база не растёт бесконечно
+  setInterval(() => {
+    const old = Date.now() - 30 * 86400000;
+    db.prepare('DELETE FROM posts WHERE ts < ? AND id NOT IN (SELECT id FROM posts WHERE review IS NOT NULL)').run(old);
+  }, 3600000).unref();
 }
