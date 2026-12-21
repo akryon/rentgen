@@ -1,0 +1,83 @@
+@import "tailwindcss";
+@import "@fontsource-variable/onest";
+@import "@fontsource-variable/jetbrains-mono";
+@import "leaflet/dist/leaflet.css";
+
+/* 60 / 30 / 10
+   60 — светлая «бумага» и белые поверхности
+   30 — графит: навигация, тёмные панели (граф), основной текст
+   10 — сигнальный лайм: активное, ИИ, главное действие */
+@theme {
+  --font-sans: "Onest Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+
+  --color-paper: #f4f3ef;
+  --color-surface: #ffffff;
+  --color-sunk: #ecebe6;
+  --color-line: #e3e1da;
+  --color-line-2: #d5d2c9;
+
+  --color-ink: #17181b;
+  --color-ink-2: #23252a;
+  --color-ink-3: #2f3238;
+  --color-text: #1b1c1f;
+  --color-muted: #6b6e76;
+  --color-faint: #9a9ca3;
+
+  --color-lime: #c8f031;
+  --color-lime-2: #b3dc1c;
+  --color-lime-ink: #4a6400;
+  --color-lime-soft: #f0fbcb;
+
+  --color-risk-hi: #e5484d;
+  --color-risk-md: #f5a524;
+  --color-risk-lo: #8c8f96;
+
+  --color-c-narkotik: #e5484d;
+  --color-c-pul: #f5a524;
+  --color-c-hujjat: #8e6cef;
+  --color-c-baza: #2e90fa;
+
+  --radius-card: 14px;
+}
+
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--color-paper);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv11";
+  -webkit-font-smoothing: antialiased;
+}
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.mono { font-family: var(--font-mono); }
+
+.card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-card); }
+.label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-muted); }
+
+::selection { background: var(--color-lime); color: var(--color-ink); }
+:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; border-radius: 6px; }
+.dark :focus-visible { outline-color: var(--color-lime); }
+
+/* фирменная деталь: «рентгеновская» линия сканирования */
+@keyframes scan { 0% { transform: translateY(-100%); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(2400%); opacity: 0; } }
+.scanline { position: absolute; left: 0; right: 0; top: 0; height: 4%; pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgba(200,240,49,.22) 60%, rgba(200,240,49,.75) 98%, transparent);
+  animation: scan 1.6s cubic-bezier(.4,0,.2,1) 1 both; }
+@keyframes pulse-ring { 0% { transform: scale(.6); opacity: .9; } 100% { transform: scale(2.4); opacity: 0; } }
+.pulse-dot { position: relative; }
+.pulse-dot::after { content: ""; position: absolute; inset: 0; border-radius: 999px; background: currentColor; animation: pulse-ring 1.8s ease-out infinite; }
+@keyframes shimmer { 0% { background-position: -400px 0; } 100% { background-position: 400px 0; } }
+.skeleton { background: linear-gradient(90deg, var(--color-sunk) 0, #f6f5f1 50%, var(--color-sunk) 100%); background-size: 800px 100%; animation: shimmer 1.3s linear infinite; border-radius: 8px; }
+
+.leaflet-container { font-family: var(--font-sans); background: #e9e7e1; }
+.leaflet-control-attribution { font-size: 10px; background: rgba(255,255,255,.7) !important; }
+.leaflet-tooltip.rg-tip { background: var(--color-ink); color: #fff; border: 0; border-radius: 8px; padding: 6px 9px; font-size: 12px; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+.leaflet-tooltip.rg-tip::before { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+}
+.scroll-thin::-webkit-scrollbar { width: 8px; height: 8px; }
+.scroll-thin::-webkit-scrollbar-thumb { background: var(--color-line-2); border-radius: 8px; }
