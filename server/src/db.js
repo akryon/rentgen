@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
-import { DISTRICTS, generate, trainingCorpus } from './synth.js';
+import { DISTRICTS, generate, trainingCorpus, toNewAlphabet as nu } from './synth.js';
 import { Model, evaluate } from './model.js';
 import { extractArtifacts, maskArtifact } from './extract.js';
 import { encrypt, blindIndex, hashPassword, sha256 } from './crypto.js';
@@ -41,6 +41,18 @@ CREATE TABLE security_events (id INTEGER PRIMARY KEY, ts INTEGER NOT NULL, kind 
 
 export let model;
 export let modelReport;
+let testSet = [];
+
+// Решение аналитика → модель дообучается; метрики пересчитываются на той же проверочной выборке
+export function applyFeedback(text, label) {
+  model.learn(text, label);
+  modelReport.feedback++;
+  modelReport.version++;
+  const ev = evaluate(model, testSet);
+  Object.assign(modelReport, ev);
+  modelReport.history.push({ v: modelReport.version, ts: Date.now(), accuracy: ev.accuracy, feedback: modelReport.feedback });
+  if (modelReport.history.length > 60) modelReport.history.shift();
+}
 
 const insArtifact = db.prepare('INSERT INTO artifacts (kind, idx, enc, masked) VALUES (?, ?, ?, ?) ON CONFLICT(kind, idx) DO UPDATE SET kind = kind RETURNING id');
 const linkArt = db.prepare('INSERT INTO source_artifacts (source_id, artifact_id) VALUES (?, ?) ON CONFLICT DO UPDATE SET hits = hits + 1');
@@ -60,15 +72,17 @@ export function seed() {
   // ——— модель: обучаем на одном корпусе, проверяем на перефразах, которых она не видела ———
   model = new Model().train(trainingCorpus(11, 2500, 'train'));
   const test = trainingCorpus(99, 800, 'test');
-  modelReport = { ...evaluate(model, test), trainSize: 2500, trainedAt: Date.now() };
+  modelReport = { ...evaluate(model, test), trainSize: 2500, trainedAt: Date.now(), version: 1, feedback: 0, history: [] };
+  modelReport.history.push({ v: 1, ts: Date.now(), accuracy: modelReport.accuracy, feedback: 0 });
+  testSet = test;
 
   // ——— пользователи ———
   const pw = process.env.DEMO_PASSWORD || 'Rentgen-2026!';
   const insU = db.prepare('INSERT INTO users (login, name, role, district_id, pass_hash) VALUES (?, ?, ?, ?, ?)');
-  insU.run('tahlilchi', 'Kiberjinoyatlar tahlilchisi', 'analyst', null, hashPassword(pw));
-  insU.run('inspektor.chilonzor', 'Profilaktika inspektori · Chilonzor', 'inspector', 2, hashPassword(pw));
-  insU.run('inspektor.sergeli', 'Profilaktika inspektori · Sergeli', 'inspector', 6, hashPassword(pw));
-  insU.run('rahbar', "Bo'lim boshlig'i", 'supervisor', null, hashPassword(pw));
+  insU.run('tahlilchi', nu('Kiberjinoyatlar tahlilchisi'), 'analyst', null, hashPassword(pw));
+  insU.run('inspektor.chilonzor', nu('Profilaktika inspektori · Chilonzor'), 'inspector', 2, hashPassword(pw));
+  insU.run('inspektor.sergeli', nu('Profilaktika inspektori · Sergeli'), 'inspector', 6, hashPassword(pw));
+  insU.run('rahbar', nu("Bo'lim boshlig'i"), 'supervisor', null, hashPassword(pw));
 
   // ——— источники и посты ———
   const { sources, posts } = generate(2026, Date.now());
@@ -100,9 +114,9 @@ export function seed() {
   for (const [ni, dist, who, st, pri] of plan) {
     const n = nets[ni];
     if (!n) continue;
-    const { lastInsertRowid } = insC.run(n.id, `${n.code}: tarmoqni tekshirish`, dist, who, st, pri, Date.now() - (ni + 1) * 86400000);
-    insN.run(lastInsertRowid, 1, "Tarmoq RENTGEN tomonidan aniqlandi, umumiy karta va administrator bo'yicha bog'langan.", Date.now() - (ni + 1) * 86400000);
-    if (who) insN.run(lastInsertRowid, who, "Hududda profilaktik suhbatlar rejalashtirildi.", Date.now() - ni * 43200000);
+    const { lastInsertRowid } = insC.run(n.id, nu(`${n.code}: tarmoqni tekshirish`), dist, who, st, pri, Date.now() - (ni + 1) * 86400000);
+    insN.run(lastInsertRowid, 1, nu("Tarmoq RENTGEN tomonidan aniqlandi, umumiy karta va administrator bo'yicha bog'langan."), Date.now() - (ni + 1) * 86400000);
+    if (who) insN.run(lastInsertRowid, who, nu("Hududda profilaktik suhbatlar rejalashtirildi."), Date.now() - ni * 43200000);
   }
   return Date.now() - t0;
 }

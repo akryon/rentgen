@@ -1,3 +1,4 @@
+import { nu } from '../lib/alphabet';
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, Bot, Hash, Lock, MapPin, Send, Users } from 'lucide-react';
@@ -55,7 +56,7 @@ export default function CaseDetail({ id, user }: { id: string; user: User }) {
               <h1 className="mt-1 text-[24px] font-semibold tracking-tight">{c.title}</h1>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 {c.category && <CatBadge c={c.category} />}
-                <span className="inline-flex items-center gap-1 rounded-full bg-sunk px-2 py-[3px] text-[12px]"><MapPin size={12} />{l === 'uz' ? c.d_uz : c.d_ru}</span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-sunk px-2 py-[3px] text-[12px]"><MapPin size={12} />{l === 'uz' ? nu(c.d_uz) : c.d_ru}</span>
                 <span className="rounded-full bg-sunk px-2 py-[3px] text-[12px]">{t('Ustuvorlik', 'Приоритет')}: <b>{PRIORITY[c.priority][l]}</b></span>
               </div>
               <div className="mt-5 flex flex-wrap gap-1.5">

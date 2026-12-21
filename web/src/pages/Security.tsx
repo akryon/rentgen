@@ -1,3 +1,4 @@
+import { nu } from '../lib/alphabet';
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Check, Cookie, Database, FileLock2, Fingerprint, KeyRound, Link2Off, ListChecks, Lock, Play, ScrollText, ShieldAlert, ShieldCheck, Timer, X, Zap } from 'lucide-react';
@@ -107,7 +108,7 @@ export default function Security() {
               {run?.results.slice(0, shown).map((r) => (
                 <motion.div key={r.id} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} className="flex items-center gap-3 rounded-[10px] bg-ink-2 px-3 py-2.5">
                   <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-md ${r.pass ? 'bg-lime text-ink' : 'bg-risk-hi text-white'}`}>{r.pass ? <Check size={14} strokeWidth={3} /> : <X size={14} strokeWidth={3} />}</span>
-                  <span className="min-w-0 flex-1 truncate text-[13px]">{l === 'uz' ? TESTS[r.id]?.[0] : TESTS[r.id]?.[1]}</span>
+                  <span className="min-w-0 flex-1 truncate text-[13px]">{l === 'uz' ? nu(TESTS[r.id]?.[0] ?? '') : TESTS[r.id]?.[1]}</span>
                   <span className="mono shrink-0 text-[11.5px] text-[#8d9099]">{r.got}</span>
                 </motion.div>
               ))}
@@ -137,8 +138,8 @@ export default function Security() {
       <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {CONTROLS.map(([I, uz, ru, duz, dru], i) => (
           <Panel key={uz} delay={0.03 * i} className="p-4">
-            <div className="flex items-center gap-2.5"><span className="grid h-8 w-8 place-items-center rounded-lg bg-sunk"><I size={16} /></span><span className="text-[14px] font-semibold">{l === 'uz' ? uz : ru}</span></div>
-            <p className="mt-2 text-[12.5px] leading-snug text-muted">{l === 'uz' ? duz : dru}</p>
+            <div className="flex items-center gap-2.5"><span className="grid h-8 w-8 place-items-center rounded-lg bg-sunk"><I size={16} /></span><span className="text-[14px] font-semibold">{l === 'uz' ? nu(uz) : ru}</span></div>
+            <p className="mt-2 text-[12.5px] leading-snug text-muted">{l === 'uz' ? nu(duz) : dru}</p>
           </Panel>
         ))}
       </div>
@@ -146,13 +147,13 @@ export default function Security() {
       <div className="mt-4 grid gap-4 xl:grid-cols-[1fr_1fr]">
         <Panel delay={0.1}>
           <div className="border-b border-line px-5 py-4"><span className="label">{t('Xavfsizlik hodisalari', 'События безопасности')}</span>
-            <div className="mt-2 flex flex-wrap gap-1.5">{ev?.counts.map((c) => <span key={c.kind} className="rounded-full bg-sunk px-2 py-0.5 text-[12px]">{l === 'uz' ? EVK[c.kind]?.[0] ?? c.kind : EVK[c.kind]?.[1] ?? c.kind} <b className="num">{c.n}</b></span>)}</div></div>
+            <div className="mt-2 flex flex-wrap gap-1.5">{ev?.counts.map((c) => <span key={c.kind} className="rounded-full bg-sunk px-2 py-0.5 text-[12px]">{l === 'uz' ? nu(EVK[c.kind]?.[0] ?? '') ?? c.kind : EVK[c.kind]?.[1] ?? c.kind} <b className="num">{c.n}</b></span>)}</div></div>
           <div className="scroll-thin max-h-[380px] overflow-auto">
             {ev?.rows.length === 0 && <p className="px-5 py-6 text-[13px] text-faint">{t("Hozircha hodisa yo'q — hujum simulyatsiyasini ishga tushiring", 'Событий пока нет — запустите симуляцию атак')}</p>}
             {ev?.rows.map((r) => (
               <div key={r.id} className="flex items-center gap-3 border-b border-line px-5 py-2.5 text-[13px] last:border-0">
                 <ShieldAlert size={15} className="shrink-0 text-risk-hi" />
-                <span className="w-44 shrink-0 truncate font-medium">{l === 'uz' ? EVK[r.kind]?.[0] ?? r.kind : EVK[r.kind]?.[1] ?? r.kind}</span>
+                <span className="w-44 shrink-0 truncate font-medium">{l === 'uz' ? nu(EVK[r.kind]?.[0] ?? '') ?? r.kind : EVK[r.kind]?.[1] ?? r.kind}</span>
                 <span className="mono min-w-0 flex-1 truncate text-[12px] text-muted">{r.actor} · {r.detail}</span>
                 <span className="shrink-0 text-[11.5px] text-faint">{ago(r.ts, l)}</span>
               </div>
@@ -165,7 +166,7 @@ export default function Security() {
             {audit?.rows.map((r) => (
               <div key={r.id} className="grid grid-cols-[52px_1fr_auto] items-center gap-3 border-b border-line px-5 py-2.5 text-[13px] last:border-0">
                 <span className="num text-[11.5px] text-faint">#{r.id}</span>
-                <span className="min-w-0"><span className="font-medium">{r.actor}</span> <span className={r.action === 'access_denied' ? 'font-medium text-risk-hi' : 'text-muted'}>· {ACT[r.action]?.[l === 'uz' ? 0 : 1] ?? r.action}</span>{r.target ? <span className="mono text-[12px] text-muted"> · {r.target}</span> : null}{r.details ? <span className="block truncate text-[12px] text-faint">{r.details}</span> : null}</span>
+                <span className="min-w-0"><span className="font-medium">{r.actor}</span> <span className={r.action === 'access_denied' ? 'font-medium text-risk-hi' : 'text-muted'}>· {(l === 'uz' ? nu(ACT[r.action]?.[0] ?? '') : ACT[r.action]?.[1]) ?? r.action}</span>{r.target ? <span className="mono text-[12px] text-muted"> · {r.target}</span> : null}{r.details ? <span className="block truncate text-[12px] text-faint">{r.details}</span> : null}</span>
                 <span className="text-right"><span className="num block text-[11.5px] text-muted">{day(r.ts, l)} {time(r.ts)}</span><span className="mono block text-[10.5px] text-faint">{r.hash.slice(0, 10)}…</span></span>
               </div>
             ))}

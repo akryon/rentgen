@@ -19,6 +19,18 @@ export class Model {
     for (const c of CATEGORIES) { this.counts[c] = new Map(); this.totals[c] = 0; this.docs[c] = 0; }
   }
 
+  // Дообучение «на лету»: решение аналитика добавляется в модель с весом w.
+  // Для наивного Байеса это просто добавление счётчиков — без полного переобучения.
+  learn(text, label, w = 3) {
+    this.docs[label] += w;
+    this.nDocs += w;
+    for (const t of new Set(tokenize(text))) {
+      this.counts[label].set(t, (this.counts[label].get(t) ?? 0) + w);
+      this.totals[label] += w;
+      this.vocab.add(t);
+    }
+  }
+
   train(samples) {
     for (const { text, label } of samples) {
       this.docs[label]++;

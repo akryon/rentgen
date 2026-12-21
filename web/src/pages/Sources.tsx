@@ -1,3 +1,4 @@
+import { nu } from '../lib/alphabet';
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowDown, ArrowUp, Bot, ChevronLeft, ChevronRight, Hash, Search, Users } from 'lucide-react';
@@ -94,7 +95,7 @@ export default function Sources() {
                       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-sunk text-ink" title={kindName(r.kind, l)}>
                         {r.kind === 'bot' ? <Bot size={16} /> : r.kind === 'group' ? <Users size={16} /> : <Hash size={16} />}
                       </span>
-                      <div className="min-w-0"><div className="mono truncate font-medium">{r.handle}</div><div className="truncate text-[12.5px] text-muted">{r.title} · {l === 'uz' ? r.d_uz : r.d_ru}</div></div>
+                      <div className="min-w-0"><div className="mono truncate font-medium">{r.handle}</div><div className="truncate text-[12.5px] text-muted">{r.title} · {l === 'uz' ? nu(r.d_uz) : r.d_ru}</div></div>
                     </div>
                   </td>
                   <td className="px-4 py-3"><CatBadge c={r.category} /></td>

@@ -193,6 +193,14 @@ function wordToCyr(w) {
     .replace(/[a-z]/g, (c) => UZ2CYR[c] ?? c);
   return up ? s[0].toUpperCase() + s.slice(1) : s;
 }
+// Новый алфавит: oʻ→ö, gʻ→ğ, sh→ş, ch→ç (ники, карты и кошельки не трогаем)
+export function toNewAlphabet(s) {
+  return s.split(/(\s+)/).map((w) => {
+    if (/[@\d«]/.test(w) || /^[A-Z0-9-]{2,}$/.test(w)) return w;
+    return w.replace(/[oO]['ʻʼ‘’`]/g, (m) => (m[0] === 'O' ? 'Ö' : 'ö')).replace(/[gG]['ʻʼ‘’`]/g, (m) => (m[0] === 'G' ? 'Ğ' : 'ğ'))
+      .replace(/Sh/g, 'Ş').replace(/SH/g, 'Ş').replace(/sh/g, 'ş').replace(/Ch/g, 'Ç').replace(/CH/g, 'Ç').replace(/ch/g, 'ç');
+  }).join('');
+}
 function toCyr(s) {
   return s.split(/(\s+)/).map(wordToCyr).join('');
 }
@@ -227,7 +235,9 @@ export function makePost(r, category, ctx, mode = 'train') {
     .replaceAll('{card}', ctx.card)
     .replaceAll('{wallet}', ctx.wallet);
   if (category !== 'legal') text = obfuscate(r, text);
-  if (lang === 'uz' && r() < 0.25) text = toCyr(text);
+  const sc = r();
+  if (lang === 'uz' && sc < 0.25) text = toCyr(text);
+  else if (lang === 'uz' && sc < 0.42) text = toNewAlphabet(text);
   return { text, lang };
 }
 

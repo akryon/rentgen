@@ -1,3 +1,4 @@
+import { nu } from '../lib/alphabet';
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, Bot, Check, CreditCard, Eye, Hash, KeyRound, Link2, Sparkles, User as UserIcon, Users, Wallet, X } from 'lucide-react';
@@ -75,12 +76,17 @@ export default function SourceDetail({ id }: { id: string }) {
   const [d, setD] = useState<Data | null>(null);
   const [err, setErr] = useState<number | null>(null);
   const [reveal, setReveal] = useState<Art | null>(null);
+  const [toast, setToast] = useState<{ v: number; acc: number } | null>(null);
+  useEffect(() => { if (!toast) return; const h = setTimeout(() => setToast(null), 4200); return () => clearTimeout(h); }, [toast]);
   const load = () => { setErr(null); api<Data>(`/api/sources/${encodeURIComponent(id)}`).then(setD).catch((e) => setErr(e instanceof ApiError ? e.status : 0)); };
   useEffect(load, [id]);
 
   const review = async (p: Post, decision: 'confirmed' | 'rejected') => {
     setD((x) => x && { ...x, posts: x.posts.map((y) => (y.id === p.id ? { ...y, review: decision, reviewer: 'siz' } : y)) });
-    try { await api(`/api/posts/${p.id}/review`, { method: 'POST', body: { decision } }); } catch { load(); }
+    try {
+      const r = await api<{ modelVersion: number; accuracy: number }>(`/api/posts/${p.id}/review`, { method: 'POST', body: { decision } });
+      setToast({ v: r.modelVersion, acc: r.accuracy });
+    } catch { load(); }
   };
   const s = d?.source;
   const flagged = useMemo(() => d?.posts.filter((p) => p.label !== 'legal').length ?? 0, [d]);
@@ -105,7 +111,7 @@ export default function SourceDetail({ id }: { id: string }) {
                   <Pill tone={STATUS[s.status]?.tone}>{STATUS[s.status]?.[l]}</Pill>
                 </div>
                 <div className="mt-1 text-[13.5px] text-muted">
-                  {kindName(s.kind, l)} · {s.title} · {l === 'uz' ? s.d_uz : s.d_ru} · <span className="num">{fmt(s.subscribers)}</span> {t('obunachi', 'подписчиков')} · {t('yaratilgan', 'создан')} {day(s.created, l)}
+                  {kindName(s.kind, l)} · {s.title} · {l === 'uz' ? nu(s.d_uz) : s.d_ru} · <span className="num">{fmt(s.subscribers)}</span> {t('obunachi', 'подписчиков')} · {t('yaratilgan', 'создан')} {day(s.created, l)}
                 </div>
               </div>
               <div className="flex items-center gap-6">
@@ -203,6 +209,16 @@ export default function SourceDetail({ id }: { id: string }) {
         </>
       )}
       <AnimatePresence>{reveal && <RevealModal art={reveal} onClose={() => setReveal(null)} />}</AnimatePresence>
+      <AnimatePresence>
+        {toast && (
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }}
+            className="fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-[14px] bg-ink px-4 py-3 text-white shadow-2xl">
+            <span className="grid h-9 w-9 place-items-center rounded-lg bg-lime text-ink"><Sparkles size={17} /></span>
+            <div><div className="text-[14px] font-semibold">{t('Model sizning qaroringizdan o‘rgandi', 'Модель научилась на вашем решении')}</div>
+              <div className="text-[12.5px] text-[#a7aab2]">{t('versiya', 'версия')} <span className="num text-lime">v1.{toast.v - 1}</span> · {t('aniqlik', 'точность')} <span className="num text-lime">{(toast.acc * 100).toFixed(1)}%</span></div></div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -5,7 +5,8 @@ import { z } from 'zod';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { db, seed, model, modelReport, audit, verifyAudit, securityEvent, storeArtifacts, recompute } from './db.js';
+import { db, seed, model, modelReport, audit, verifyAudit, securityEvent, storeArtifacts, recompute, applyFeedback } from './db.js';
+import { toNewAlphabet as nu } from './synth.js';
 import { verifyPassword, burnTime, decrypt, hashPassword, randomToken, blindIndex as blind } from './crypto.js';
 import { requireAuth, requireRole, csrfGuard, ensureCsrf, issueSession, endSession, canSeeCase, sessionUser } from './auth.js';
 import { forecast } from './forecast.js';
@@ -247,13 +248,33 @@ app.post('/api/posts/:id/review', ANALYTIC, (req, res) => {
   const b = ReviewBody.safeParse(req.body);
   if (!id.success) return bad(res, id.error);
   if (!b.success) return bad(res, b.error);
-  const r = db.prepare('UPDATE posts SET review = ?, reviewed_by = ?, reviewed_at = ? WHERE id = ?').run(b.data.decision, req.user.id, Date.now(), id.data);
-  if (!r.changes) return res.status(404).json({ error: 'not_found' });
+  const post = db.prepare('SELECT id, text, label, review FROM posts WHERE id = ?').get(id.data);
+  if (!post) return res.status(404).json({ error: 'not_found' });
+  db.prepare('UPDATE posts SET review = ?, reviewed_by = ?, reviewed_at = ? WHERE id = ?').run(b.data.decision, req.user.id, Date.now(), id.data);
+  // модель учится на решении человека (один раз на пост): подтверждено — та же метка, «ложное» — законный текст
+  if (!post.review) applyFeedback(post.text, b.data.decision === 'confirmed' ? post.label : 'legal');
   audit(req.user, 'review_post', `post:${id.data}`, req.ip, b.data.decision);
-  res.json({ ok: true });
+  res.json({ ok: true, modelVersion: modelReport.version, accuracy: modelReport.accuracy });
 });
 
 // ——— Граф сетей ———
+// Ключевые звенья: убираем по очереди каждую карту/кошелёк/админа сети и считаем,
+// на сколько частей распадётся сеть. Чем больше — тем важнее звено для блокировки.
+function keyNodes(sourceIds, links) {
+  const ids = new Set(sourceIds);
+  const byArt = new Map();
+  for (const l of links) if (ids.has(l.s)) { if (!byArt.has(l.a)) byArt.set(l.a, { ...l, srcs: new Set() }); byArt.get(l.a).srcs.add(l.s); }
+  const parts = (skip) => {
+    const parent = new Map([...ids].map((x) => [x, x]));
+    const find = (x) => { while (parent.get(x) !== x) x = parent.get(x); return x; };
+    for (const [a, v] of byArt) { if (a === skip) continue; const arr = [...v.srcs]; for (let i = 1; i < arr.length; i++) parent.set(find(arr[i]), find(arr[0])); }
+    return new Set([...ids].map(find)).size;
+  };
+  const base = parts(null);
+  return [...byArt.entries()].filter(([, v]) => v.srcs.size >= 2)
+    .map(([a, v]) => ({ id: 'a' + a, kind: v.kind, label: v.masked, reach: v.srcs.size, split: parts(a) - base, share: v.srcs.size / ids.size }))
+    .sort((x, y) => y.split - x.split || y.reach - x.reach).slice(0, 3);
+}
 app.get('/api/graph', ANALYTIC, (req, res) => {
   const sources = db.prepare("SELECT s.id, s.handle, s.kind, s.risk, s.category, s.subscribers, n.code network FROM sources s LEFT JOIN networks n ON n.id = s.network_id WHERE s.category != 'legal'").all();
   const ids = new Set(sources.map((s) => s.id));
@@ -264,7 +285,11 @@ app.get('/api/graph', ANALYTIC, (req, res) => {
   const shared = links.filter((l) => count.get(l.a) >= 2);
   const artNodes = new Map();
   for (const l of shared) artNodes.set(l.a, { id: 'a' + l.a, type: l.kind, label: l.masked, degree: count.get(l.a) });
-  const networks = db.prepare('SELECT id, code, category, risk, size FROM networks ORDER BY risk DESC').all();
+  const allLinks = db.prepare(`SELECT sa.source_id s, a.id a, a.kind, a.masked FROM source_artifacts sa JOIN artifacts a ON a.id = sa.artifact_id WHERE a.kind IN ('card','wallet','admin')`).all();
+  const networks = db.prepare('SELECT id, code, category, risk, size FROM networks ORDER BY risk DESC').all().map((n) => {
+    const srcs = sources.filter((s) => s.network === n.code).map((s) => s.id);
+    return { ...n, keys: keyNodes(srcs, allLinks) };
+  });
   res.json({
     nodes: [...sources.map((s) => ({ id: 's' + s.id, sid: s.id, type: s.kind, label: s.handle, risk: s.risk, category: s.category, network: s.network })), ...artNodes.values()],
     links: shared.map((l) => ({ source: 's' + l.s, target: 'a' + l.a, kind: l.kind })),
@@ -308,6 +333,7 @@ app.get('/api/examples', (req, res) => {
   const wallet = w ? decrypt(w.enc) : 'TQn3xXxXxXxXxXxXxXxXxXxXxXxXxXxXx';
   res.json({ rows: [
     { id: 'known', text: `Yangi partiya keldi, Chilonzorda joylar tayyor. To'lov faqat USDT: ${wallet}. Buyurtma bot orqali 🔥` },
+    { id: 'new', text: "Kuryer kerak! Kuniga 1 mln sömdan, tajriba şart emas. Buyurtma faqat bot orqali, Çilonzor va Sergeli böylab yangi joylar tayyor." },
     { id: 'obf', text: 'Кур.ь.ер нужен, оплата каждый день, 0бучение бесплатно. Пиши @zetkan_bot51 ⚡' },
     { id: 'docs', text: "Haydovchilik guvohnomasi imtihonsiz, 3 kunda. Bazaga kiritiladi, maxfiylik kafolati." },
     { id: 'legal', text: "Gul yetkazib berish Yunusobod bo'ylab, buyurtma bot orqali, to'lov kartaga yoki naqd." },
@@ -390,7 +416,7 @@ app.post('/api/cases', ANALYTIC, (req, res) => {
     if (!a) return res.status(400).json({ error: 'assignee' });
   }
   const r = db.prepare("INSERT INTO cases (network_id, title, district_id, assignee_id, status, priority, created_by, created_at) VALUES (?, ?, ?, ?, 'open', ?, ?, ?)")
-    .run(n.id, `${n.code}: tarmoqni tekshirish`, b.data.district_id, b.data.assignee_id ?? null, b.data.priority, req.user.id, Date.now());
+    .run(n.id, nu(`${n.code}: tarmoqni tekshirish`), b.data.district_id, b.data.assignee_id ?? null, b.data.priority, req.user.id, Date.now());
   audit(req.user, 'create_case', `case:${r.lastInsertRowid}`, req.ip, n.code);
   res.status(201).json({ id: Number(r.lastInsertRowid) });
 });

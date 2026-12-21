@@ -1,3 +1,4 @@
+import { nu } from './alphabet';
 import type { Lang } from './i18n';
 
 export const CAT: Record<string, { uz: string; ru: string; color: string }> = {
@@ -55,3 +56,6 @@ export const day = (ts: number, l: Lang) => {
 };
 export const weekday = (ts: number, l: Lang) => (l === 'uz' ? UZ_D[new Date(ts).getDay()] : new Date(ts).toLocaleDateString('ru-RU', { weekday: 'short' }));
 export const time = (ts: number) => new Date(ts).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+
+// узбекские подписи — в новом алфавите
+for (const dict of [CAT, KIND, STATUS, ROLE, PRIORITY] as Record<string, { uz: string }>[]) for (const k in dict) dict[k].uz = nu(dict[k].uz);

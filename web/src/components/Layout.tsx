@@ -1,3 +1,4 @@
+import { nu } from '../lib/alphabet';
 import { useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Activity, Briefcase, Fingerprint, LayoutGrid, LogOut, Map, Menu, Radar, ScanText, Share2, ShieldCheck, X } from 'lucide-react';
@@ -35,7 +36,7 @@ export function Layout({ user, onLogout, children }: { user: User; onLogout: () 
             {on && <motion.span layoutId="nav-on" className="absolute inset-0 rounded-[10px] bg-ink-3" transition={{ type: 'spring', stiffness: 500, damping: 40 }} />}
             {on && <motion.span layoutId="nav-bar" className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full bg-lime" />}
             <n.icon size={18} strokeWidth={1.8} className={`relative ${on ? 'text-lime' : ''}`} />
-            <span className="relative">{l === 'uz' ? n.uz : n.ru}</span>
+            <span className="relative">{l === 'uz' ? nu(n.uz) : n.ru}</span>
           </a>
         );
       })}

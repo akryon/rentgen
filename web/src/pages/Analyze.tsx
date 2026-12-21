@@ -1,3 +1,4 @@
+import { nu } from '../lib/alphabet';
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { AlertOctagon, CheckCircle2, CreditCard, KeyRound, Link2, ScanLine, ShieldAlert, User as UserIcon, Wallet, Bot } from 'lucide-react';
@@ -5,10 +6,10 @@ import { api, ApiError } from '../lib/api';
 import { useLang } from '../lib/i18n';
 import { CAT, catName, kindName } from '../lib/format';
 import { normWord } from '../lib/normalize';
-import { Btn, PageHead, Panel } from '../components/ui';
+import { Btn, PageHead, Panel, Spark } from '../components/ui';
 
 type Res = { label: string; confidence: number; probs: Record<string, number>; evidence: { token: string; weight: number }[]; artifacts: { kind: string; masked: string }[]; known: { kind: string; masked: string; network: string | null }[] };
-type Model = { accuracy: number; n: number; trainSize: number; binary: { precision: number; recall: number; falsePositiveRate: number }; confusion: Record<string, Record<string, number>>; per: Record<string, { precision: number; recall: number; f1: number }> };
+type Model = { accuracy: number; n: number; trainSize: number; version: number; feedback: number; history: { v: number; accuracy: number }[]; binary: { precision: number; recall: number; falsePositiveRate: number }; confusion: Record<string, Record<string, number>>; per: Record<string, { precision: number; recall: number; f1: number }> };
 const ORDER = ['narkotik', 'soxta_pul', 'soxta_hujjat', 'maxfiy_baza', 'legal'];
 const SHORT: Record<string, [string, string]> = { narkotik: ['Giyohvand', 'Нарк.'], soxta_pul: ['Pul', 'Деньги'], soxta_hujjat: ['Hujjat', 'Докум.'], maxfiy_baza: ["Ma'lumot", 'Данные'], legal: ['Qonuniy', 'Законно'] };
 const ICON: Record<string, any> = { card: CreditCard, wallet: Wallet, admin: UserIcon, bot: Bot, phone: KeyRound, link: Link2 };
@@ -38,7 +39,7 @@ export default function Analyze() {
       setErr(e instanceof ApiError && e.status === 429 ? t("Juda ko'p so'rov, bir daqiqa kuting", 'Слишком много запросов, подождите минуту') : t("Tekshirib bo'lmadi", 'Не удалось проверить'));
     } finally { setBusy(false); }
   };
-  const exLabel: Record<string, [string, string]> = { known: ['Ma’lum hamyon', 'Известный кошелёк'], obf: ['Yashirilgan yozuv', 'Замаскированный текст'], docs: ['Soxta hujjat', 'Поддельный документ'], legal: ['Qonuniy e’lon', 'Законное объявление'], xss: ['XSS urinishi', 'Попытка XSS'] };
+  const exLabel: Record<string, [string, string]> = { known: ['Ma’lum hamyon', 'Известный кошелёк'], new: ['Yangi alifboda', 'Новый алфавит'], obf: ['Yashirilgan yozuv', 'Замаскированный текст'], docs: ['Soxta hujjat', 'Поддельный документ'], legal: ['Qonuniy e’lon', 'Законное объявление'], xss: ['XSS urinishi', 'Попытка XSS'] };
   const bad = res && res.label !== 'legal';
   const toks = new Set(res?.evidence.map((e) => e.token) ?? []);
 
@@ -56,7 +57,7 @@ export default function Analyze() {
           <div className="mt-2 flex flex-wrap gap-1.5">
             {ex.map((e) => (
               <button key={e.id} onClick={() => { setText(e.text); setRes(null); }} className="rounded-full bg-sunk px-3 py-1.5 text-[12.5px] font-medium text-muted hover:text-text">
-                {l === 'uz' ? exLabel[e.id]?.[0] : exLabel[e.id]?.[1]}
+                {l === 'uz' ? nu(exLabel[e.id]?.[0] ?? '') : exLabel[e.id]?.[1]}
               </button>
             ))}
           </div>
@@ -125,6 +126,11 @@ export default function Analyze() {
       {model && (
         <Panel delay={0.1} className="mt-4 p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="order-2 flex items-center gap-4 rounded-[12px] bg-ink px-4 py-3 text-white">
+              <div><div className="text-[11px] uppercase tracking-wider text-[#a7aab2]">{t('Versiya', 'Версия')}</div><div className="num text-[20px] font-semibold text-lime">v1.{model.version - 1}</div></div>
+              <div><div className="text-[11px] uppercase tracking-wider text-[#a7aab2]">{t('Tahlilchidan o‘rgandi', 'Выучено от аналитиков')}</div><div className="num text-[20px] font-semibold">{model.feedback}</div></div>
+              {model.history.length > 1 && <Spark data={model.history.map((h) => h.accuracy * 100 - 80)} color="#C8F031" w={90} h={34} />}
+            </div>
             <div><span className="label">{t('Model pasporti', 'Паспорт модели')}</span>
               <p className="mt-1 max-w-3xl text-[13px] text-muted">{t(`Naive Bayes, so'zlar va so'z juftliklari; lotin/kirill va raqam-harflarni normallashtirish. ${model.trainSize} ta sintetik namunada o'qitilgan; sinov — model ko'rmagan ${model.n} ta qayta ifodalangan matnda.`, `Наивный Байес по словам и парам слов; нормализация латиницы/кириллицы и цифр-букв. Обучена на ${model.trainSize} синтетических примерах; проверка — на ${model.n} перефразах, которых модель не видела.`)}</p></div>
           </div>
@@ -135,7 +141,7 @@ export default function Analyze() {
           </div>
           <div className="mt-4 overflow-x-auto">
             <table className="text-[12.5px]">
-              <thead><tr><th className="px-2 py-1 text-left font-medium text-muted">{t('haqiqiy ↓ / model →', 'истина ↓ / модель →')}</th>{ORDER.map((c) => <th key={c} className="px-2 py-1 font-medium text-muted"><span className="inline-block h-2 w-2 rounded-full" style={{ background: CAT[c].color }} /> {SHORT[c][l === 'uz' ? 0 : 1]}</th>)}</tr></thead>
+              <thead><tr><th className="px-2 py-1 text-left font-medium text-muted">{t('haqiqiy ↓ / model →', 'истина ↓ / модель →')}</th>{ORDER.map((c) => <th key={c} className="px-2 py-1 font-medium text-muted"><span className="inline-block h-2 w-2 rounded-full" style={{ background: CAT[c].color }} /> {(l === 'uz' ? nu(SHORT[c][0]) : SHORT[c][1])}</th>)}</tr></thead>
               <tbody>{ORDER.map((a) => (
                 <tr key={a}><td className="px-2 py-1">{catName(a, l)}</td>{ORDER.map((b) => {
                   const v = model.confusion[a]?.[b] ?? 0;
@@ -144,7 +150,7 @@ export default function Analyze() {
               ))}</tbody>
             </table>
           </div>
-          <p className="mt-3 text-[12px] text-faint">{t("Cheklov: hozirgi metrikalar sintetik ma'lumotlarda. Haqiqiy joriy etishda IIV ekspertlari belgilagan ma'lumotlar bilan qayta o'qitiladi.", 'Ограничение: метрики на синтетических данных. При внедрении модель дообучается на разметке экспертов МВД.')}</p>
+          <p className="mt-3 text-[12px] text-faint">{t("Har bir «Tasdiqlash» yoki «Xato» qarori modelni darhol o'qitadi (inson nazoratidagi o'qitish). Cheklov: hozirgi metrikalar sintetik ma'lumotlarda; joriy etishda IIV ekspertlari belgilagan ma'lumotlar bilan o'qitiladi. Matn uch yozuvda tushuniladi: kirill, amaldagi lotin va yangi alifbo (ÖRQ-1184).", 'Каждое «Подтвердить» или «Ложное» сразу дообучает модель (обучение под контролем человека). Ограничение: метрики на синтетических данных; при внедрении — обучение на разметке экспертов МВД. Текст понимается в трёх письменностях: кириллица, нынешняя латиница и новый алфавит (ЗРУ-1184).')}</p>
         </Panel>
       )}
     </div>

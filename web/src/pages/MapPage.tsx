@@ -1,3 +1,4 @@
+import { nu } from '../lib/alphabet';
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import { MapContainer, TileLayer, Polygon, CircleMarker, Tooltip, useMap } from 'react-leaflet';
@@ -97,7 +98,7 @@ export default function MapPage({ user }: { user: User }) {
                   eventHandlers={{ click: () => setSel(d.district) }}
                   pathOptions={{ color: d.district === sel ? '#17181B' : '#ffffff', weight: d.district === sel ? 3 : 2, fillColor: riskColor(d.risk), fillOpacity: 0.95 }}>
                   <Tooltip className="rg-tip" direction="top" offset={[0, -6]}>
-                    <b>{l === 'uz' ? d.uz : d.ru}</b> · {t('xavf', 'риск')} {d.risk}<br />{t('7 kunga prognoz', 'прогноз на 7 дней')}: {d.week}
+                    <b>{l === 'uz' ? nu(d.uz) : d.ru}</b> · {t('xavf', 'риск')} {d.risk}<br />{t('7 kunga prognoz', 'прогноз на 7 дней')}: {d.week}
                   </Tooltip>
                 </CircleMarker>
               ))}
@@ -126,7 +127,7 @@ export default function MapPage({ user }: { user: User }) {
                 <span className="num w-5 text-[12px] text-faint">{i + 1}</span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="truncate text-[14px] font-medium">{l === 'uz' ? d.uz : d.ru}</span>
+                    <span className="truncate text-[14px] font-medium">{l === 'uz' ? nu(d.uz) : d.ru}</span>
                     {m?.focus === d.district && <span className="rounded bg-lime px-1.5 text-[10.5px] font-bold text-ink">{t('SIZ', 'ВЫ')}</span>}
                   </div>
                   <div className="mt-0.5 flex items-center gap-2 text-[12px] text-muted">

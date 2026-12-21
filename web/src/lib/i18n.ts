@@ -1,3 +1,4 @@
+import { nu } from './alphabet';
 import { useSyncExternalStore } from 'react';
 
 export type Lang = 'uz' | 'ru';
@@ -15,6 +16,6 @@ export const getLang = () => lang;
 
 export function useLang(): [Lang, (l: Lang) => void, (uz: string, ru: string) => string] {
   const l = useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => lang);
-  return [l, setLang, (uz: string, ru: string) => (l === 'uz' ? uz : ru)];
+  return [l, setLang, (uz: string, ru: string) => (l === 'uz' ? nu(uz) : ru)];
 }
 export const useT = () => useLang()[2];

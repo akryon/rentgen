@@ -1,3 +1,4 @@
+import { nu } from '../lib/alphabet';
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Briefcase, MapPin, MessageSquare, Plus, UserCheck, X } from 'lucide-react';
@@ -39,7 +40,7 @@ function NewCase({ onClose, onDone }: { onClose: () => void; onDone: (id: number
           <label className="block"><span className="label">{t('Tarmoq', 'Сеть')}</span>
             <select className={sel} value={f.network_id} onChange={(e) => setF({ ...f, network_id: +e.target.value })}>{nets.map((n) => <option key={n.id} value={n.id}>{n.code} · {t('xavf', 'риск')} {n.risk}</option>)}</select></label>
           <label className="block"><span className="label">{t('Tuman', 'Район')}</span>
-            <select className={sel} value={f.district_id} onChange={(e) => setF({ ...f, district_id: +e.target.value, assignee_id: 0 })}>{DISTRICTS.map(([id, uz, ru]) => <option key={id} value={id}>{l === 'uz' ? uz : ru}</option>)}</select></label>
+            <select className={sel} value={f.district_id} onChange={(e) => setF({ ...f, district_id: +e.target.value, assignee_id: 0 })}>{DISTRICTS.map(([id, uz, ru]) => <option key={id} value={id}>{l === 'uz' ? nu(uz) : ru}</option>)}</select></label>
           <label className="block"><span className="label">{t('Inspektor', 'Инспектор')}</span>
             <select className={sel} value={f.assignee_id} onChange={(e) => setF({ ...f, assignee_id: +e.target.value })}>
               <option value={0}>{avail.length ? t('— biriktirilmagan —', '— не назначен —') : t('— bu tumanda inspektor yo‘q —', '— в районе нет инспектора —')}</option>
@@ -85,7 +86,7 @@ export default function Cases({ user }: { user: User }) {
               </div>
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 {c.category && <CatBadge c={c.category} />}
-                <span className="inline-flex items-center gap-1 rounded-full bg-sunk px-2 py-[3px] text-[12px]"><MapPin size={12} />{l === 'uz' ? c.d_uz : c.d_ru}</span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-sunk px-2 py-[3px] text-[12px]"><MapPin size={12} />{l === 'uz' ? nu(c.d_uz) : c.d_ru}</span>
                 <span className="rounded-full px-2 py-[3px] text-[12px] font-medium text-white" style={{ background: c.priority === 'high' ? 'var(--color-risk-hi)' : c.priority === 'medium' ? 'var(--color-risk-md)' : 'var(--color-risk-lo)' }}>{PRIORITY[c.priority][l]}</span>
               </div>
               <div className="mt-4 flex items-center justify-between border-t border-line pt-3 text-[12.5px] text-muted">

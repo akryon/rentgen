@@ -10,7 +10,7 @@ import { CatBadge, ErrorBox, PageHead, Panel, Risk, Skeleton } from '../componen
 
 type N = { id: string; sid?: number; type: string; label: string; risk?: number; category?: string; network?: string | null; degree?: number; x?: number; y?: number; vx?: number; vy?: number; fx?: number | null; fy?: number | null };
 type Lk = { source: string | N; target: string | N; kind: string };
-type G = { nodes: N[]; links: Lk[]; networks: { id: number; code: string; category: string; risk: number; size: number }[] };
+type G = { nodes: N[]; links: Lk[]; networks: { id: number; code: string; category: string; risk: number; size: number; keys: { id: string; kind: string; label: string; reach: number; split: number; share: number }[] }[] };
 
 const W = 1000, H = 640;
 const isSrc = (n: N) => ['bot', 'channel', 'group'].includes(n.type);
@@ -164,6 +164,28 @@ export default function Graph() {
               )}
             </Panel>
           )}
+          {focus && g && (() => {
+            const n = g.networks.find((x) => x.code === focus);
+            if (!n || !n.keys.length) return null;
+            return (
+              <Panel className="!border-ink p-5">
+                <span className="label">{t(`${n.code}: asosiy bo'g'inlar`, `${n.code}: ключевые звенья`)}</span>
+                <p className="mt-1 text-[12.5px] text-muted">{t("Algoritm har bir izni olib tashlab ko'radi: tarmoq nechta qismga bo'linadi. Shu izni bloklash — tarmoqqa eng katta zarba.", 'Алгоритм по очереди убирает каждое звено и смотрит, на сколько частей распадётся сеть. Блокировка такого звена бьёт по сети сильнее всего.')}</p>
+                <div className="mt-3 space-y-1.5">
+                  {n.keys.map((k, i) => (
+                    <button key={k.id} onMouseEnter={() => setHover(k.id)} onMouseLeave={() => setHover(null)}
+                      className="flex w-full items-center gap-3 rounded-[10px] border border-line px-3 py-2.5 text-left hover:border-ink">
+                      <span className="num grid h-6 w-6 place-items-center rounded-md bg-ink text-[12px] font-bold text-lime">{i + 1}</span>
+                      <span className="min-w-0 flex-1"><span className="mono block truncate text-[13px]">{k.label}</span>
+                        <span className="text-[12px] text-muted">{kindName(k.kind, l)} · {t(`${k.reach} ta manbani bog'laydi`, `связывает ${k.reach} источн.`)}</span></span>
+                      <span className="text-right"><span className="num block text-[15px] font-semibold text-risk-hi">{Math.round(k.share * 100)}%</span>
+                        <span className="text-[11px] text-muted">{k.split > 0 ? t(`+${k.split} bo'lak`, `+${k.split} части`) : t('qamrov', 'охват')}</span></span>
+                    </button>
+                  ))}
+                </div>
+              </Panel>
+            );
+          })()}
           <Panel delay={0.05} className="p-5">
             <div className="flex items-center justify-between"><span className="label">{t('Aniqlangan tarmoqlar', 'Выявленные сети')}</span>
               {focus && <button onClick={() => setFocus(null)} className="text-[12.5px] font-medium text-lime-ink hover:underline">{t('Hammasi', 'Все')}</button>}</div>
